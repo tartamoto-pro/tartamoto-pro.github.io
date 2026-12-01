@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14161c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Programación TV</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{
+  --bg:#f3f4f7; --card:#fff; --txt:#15171c; --sub:#646b78; --line:#e3e6ec;
+  --acc:#e5482f; --acc2:#ffefe9; --bar:#e5482f; --barbg:#eceef2; --chip:#fff;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#101216; --card:#1b1e25; --txt:#f1f2f5; --sub:#9aa1ad; --line:#2a2e37;
+    --acc:#ff6a4d; --acc2:#3a201b; --bar:#ff6a4d; --barbg:#2b2f38; --chip:#1b1e25; }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);
+  font:16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+button{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 12px 6px}
+.top{display:flex;align-items:center;gap:8px}
+.top h1{font-size:21px;margin:0;flex:1;letter-spacing:-.3px}
+.icon-btn{border:0;background:var(--card);width:42px;height:42px;border-radius:12px;font-size:19px;
+  box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.tabs{display:flex;gap:6px;margin-top:10px;background:var(--card);padding:4px;border-radius:14px}
+.tabs button{flex:1;border:0;background:none;padding:9px 0;border-radius:10px;font-weight:600;color:var(--sub)}
+.tabs button.on{background:var(--acc);color:#fff}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--chip);padding:7px 13px;border-radius:20px;
+  font-size:14px;font-weight:600;color:var(--sub);white-space:nowrap}
+.chip.on{background:var(--txt);color:var(--bg);border-color:var(--txt)}
+#status{font-size:13px;color:var(--sub);padding:2px 2px 0;min-height:18px}
+main{padding:4px 10px calc(30px + env(safe-area-inset-bottom))}
+.row{display:flex;gap:11px;background:var(--card);border-radius:14px;padding:10px 11px;margin-bottom:7px;
+  align-items:flex-start;cursor:pointer}
+.logo{flex:none;width:54px;height:40px;border-radius:9px;background:#fff;display:flex;align-items:center;
+  justify-content:center;overflow:hidden;border:1px solid var(--line)}
+.logo img{max-width:48px;max-height:34px}
+.logo span{font-size:11px;font-weight:700;color:#333;text-align:center;padding:2px;line-height:1.1}
+.info{flex:1;min-width:0}
+.cname{font-size:12px;color:var(--sub);font-weight:600;display:flex;gap:6px;align-items:center}
+.title{font-size:17px;font-weight:700;margin:1px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog{height:5px;background:var(--barbg);border-radius:3px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--bar);border-radius:3px}
+.times{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin-top:3px}
+.next{font-size:13.5px;color:var(--sub);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.next b{color:var(--txt);font-weight:600}
+.tag{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:6px;background:var(--barbg);color:var(--sub);
+  text-transform:uppercase;letter-spacing:.3px}
+.t-cine{background:#ffe3d6;color:#a23b13}.t-series{background:#e3e5ff;color:#3a3fa8}
+.t-dep{background:#d9f5e1;color:#1d7a3a}.t-not{background:#dbeefe;color:#185f96}
+.t-inf{background:#fff1c7;color:#8a6200}.t-ent{background:#f6dcf3;color:#8a2a7d}.t-doc{background:#e1f3f0;color:#20685d}
+@media (prefers-color-scheme: dark){
+  .t-cine{background:#4a2516;color:#ffb393}.t-series{background:#272a55;color:#b3b7ff}
+  .t-dep{background:#173a22;color:#8fe0a8}.t-not{background:#163049;color:#9fd0fb}
+  .t-inf{background:#43360f;color:#ffd36b}.t-ent{background:#41203d;color:#f0a8e6}.t-doc{background:#173a35;color:#8fd8cc}
+}
+.night{margin-top:2px}
+.nl{display:flex;gap:8px;font-size:15px;padding:2px 0;white-space:nowrap;overflow:hidden}
+.nl .h{color:var(--sub);font-variant-numeric:tabular-nums;flex:none;width:42px}
+.nl .tt{overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.empty{text-align:center;color:var(--sub);padding:40px 20px}
+.big-btn{border:0;background:var(--acc);color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;margin-top:12px}
+
+/* Pantallas superpuestas */
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:20;display:none;flex-direction:column}
+.sheet.open{display:flex}
+.sh-head{padding:calc(10px + env(safe-area-inset-top)) 12px 8px;display:flex;gap:10px;align-items:center;
+  border-bottom:1px solid var(--line)}
+.sh-head h2{flex:1;font-size:19px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-body{flex:1;overflow-y:auto;padding:8px 10px calc(30px + env(safe-area-inset-bottom))}
+.star{font-size:24px;border:0;background:none;width:42px;height:42px}
+.days{display:flex;gap:6px;overflow-x:auto;padding:8px 10px 2px;scrollbar-width:none;flex:none}
+.days::-webkit-scrollbar{display:none}
+.pl{display:flex;gap:12px;padding:11px 10px;border-radius:12px;background:var(--card);margin-bottom:6px;cursor:pointer}
+.pl .h{font-weight:700;font-variant-numeric:tabular-nums;width:46px;flex:none;color:var(--sub)}
+.pl .tt{font-weight:600}
+.pl.past{opacity:.45}
+.pl.now{outline:2px solid var(--acc);background:var(--acc2)}
+.pl.now .h{color:var(--acc)}
+.pl .meta{font-size:12.5px;color:var(--sub);margin-top:2px}
+.det{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:none;align-items:flex-end}
+.det.open{display:flex}
+.det-box{background:var(--card);width:100%;max-height:85vh;overflow-y:auto;border-radius:20px 20px 0 0;
+  padding:18px 18px calc(24px + env(safe-area-inset-bottom))}
+.det-box h3{margin:0 0 4px;font-size:21px}
+.det-box .when{color:var(--sub);font-size:14px;margin-bottom:10px}
+.det-box p{margin:6px 0;font-size:15.5px}
+.det-box .lines div{font-size:14px;color:var(--sub);margin:3px 0}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+#q{flex:1;font:inherit;font-size:17px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);
+  background:var(--card);color:var(--txt);outline:none}
+.res-day{font-size:13px;font-weight:700;color:var(--sub);margin:14px 4px 6px;text-transform:uppercase}
+.spinner{width:34px;height:34px;border:4px solid var(--barbg);border-top-color:var(--acc);border-radius:50%;
+  animation:sp 1s linear infinite;margin:0 auto 14px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.hint{font-size:13px;color:var(--sub);text-align:center;margin:14px 0 4px}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>📺 Programación TV</h1>
+    <button class="icon-btn" id="btnSearch" aria-label="Buscar">🔍</button>
+    <button class="icon-btn" id="btnReload" aria-label="Actualizar">↻</button>
+  </div>
+  <div class="tabs">
+    <button data-v="now" class="on">Ahora</button>
+    <button data-v="night">Esta noche</button>
+  </div>
+  <div class="chips" id="nightDays" style="display:none"></div>
+  <div class="chips" id="groups"></div>
+  <div id="status"></div>
+</header>
+<main id="list"></main>
+
+<!-- Canal -->
+<div class="sheet" id="chSheet">
+  <div class="sh-head">
+    <button class="icon-btn" data-close="chSheet" aria-label="Volver">←</button>
+    <div class="logo" id="chLogo"></div>
+    <h2 id="chName"></h2>
+    <button class="star" id="chStar" aria-label="Favorito">☆</button>
+  </div>
+  <div class="days" id="chDays"></div>
+  <div class="sh-body" id="chList"></div>
+</div>
+
+<!-- Búsqueda -->
+<div class="sheet" id="srSheet">
+  <div class="sh-head">
+    <button class="icon-btn" data-close="srSheet" aria-label="Volver">←</button>
+    <input id="q" type="search" placeholder="Buscar programa, película, equipo…" autocomplete="off">
+  </div>
+  <div class="chips" id="srGroups" style="padding:8px 10px 0"></div>
+  <div class="sh-body" id="srList"></div>
+</div>
+
+<!-- Detalle de programa -->
+<div class="det" id="det">
+  <div class="det-box" id="detBox"></div>
+</div>
+
+<script>
+'use strict';
+const EPG_URL = 'https://raw.githubusercontent.com/davidmuma/EPG_dobleM/master/guiatv.xml';
+const MAX_AGE = 6 * 3600e3; // refrescar cada 6 horas
+
+/* ---------- Grupos de canales ---------- */
+const TDT = ['La 1 HD','La 2','Antena 3 HD','Cuatro HD','Telecinco HD','La Sexta HD','CMM TV','24 Horas','Clan',
+  'Teledeporte','Neox','Nova','Mega','Atreseries','Factoría de Ficción','Energy','Divinity','Boing','Be Mad',
+  'TRECE','DMAX','DKISS','Ten','Real Madrid TV','Star TVE','El Toro TV'];
+const DEFAULT_FAV = ['La 1 HD','La 2','Antena 3 HD','Cuatro HD','Telecinco HD','La Sexta HD','CMM TV','24 Horas',
+  'Clan','Teledeporte','Neox','Nova','Mega','Atreseries','Factoría de Ficción','Energy','Divinity','Boing','TRECE','DMAX'];
+const SPORT_RE = /M\+ (Vamos|LaLiga|Liga de Campeones|Deportes|Baloncesto|Golf|Wimbledon)|DAZN|LaLiga|Eurosport|Primera Federaci|Teledeporte|Real Madrid TV|Betis TV|Barça|Tennis|Padel|Rugby|MMA|Fight|Sport|ESPN|beIN|NBA|NFL|Motor|Moto|Horse|Surf|Nautical|Náutica|DSPORTS|FIFA|TyC|TUDN|Replay|UCL|Dhípica|DBike|Unbeaten|Red Bull/i;
+const GROUPS = [
+  {id:'fav', name:'⭐ Mis canales'},
+  {id:'tdt', name:'TDT'},
+  {id:'mplus', name:'Movistar+'},
+  {id:'dep', name:'Deportes'},
+  {id:'auto', name:'Autonómicas'},
+  {id:'all', name:'Todos'},
+];
+function inGroup(ch, g){
+  if(g==='all') return true;
+  if(g==='fav') return favs.includes(ch.id);
+  if(g==='tdt') return TDT.includes(ch.id);
+  if(g==='dep') return SPORT_RE.test(ch.id) && !/^(DE|UK|FR|PT) /.test(ch.id);
+  if(g==='auto') return ch.pos>=70 && ch.pos<=96 && !TDT.includes(ch.id) || /^La [78] |^TPA|^Telemadrid$|^À Punt|^IB3|^TV Canaria|^Canal Sur|^TVG|^etb|^TV3$|^Aragón TV$|^Canal Extremadura$|^Navarra TV/.test(ch.id);
+  if(g==='mplus') return (ch.pos<=273 && !TDT.includes(ch.id) && !(ch.pos>=70 && ch.pos<=96)) || /^M\+ |Movistar/.test(ch.id);
+  return true;
+}
+
+/* ---------- Estado ---------- */
+let DATA = null;             // {fetched, channels:[{id,name,icon,pos,p:[[start,stop,title,desc]...]}]}
+let view = 'now';
+let group = localStorage.getItem('tv_group') || 'fav';
+let nightDay = 0;
+let favs = (()=>{ try{ return JSON.parse(localStorage.getItem('tv_favs')) || DEFAULT_FAV.slice(); }catch(e){ return DEFAULT_FAV.slice(); } })();
+const $ = s => document.querySelector(s);
+const saveFavs = () => { try{ localStorage.setItem('tv_favs', JSON.stringify(favs)); }catch(e){} };
+
+/* ---------- Utilidades de fecha ---------- */
+const DIAS = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const DIAS_L = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const hhmm = t => { const d=new Date(t); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
+function dayStart(offset){ const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()+offset); return d.getTime(); }
+function dayLabel(offset){
+  if(offset===0) return 'Hoy'; if(offset===1) return 'Mañana';
+  const d=new Date(dayStart(offset)); return DIAS[d.getDay()]+' '+d.getDate();
+}
+function dayLong(t){
+  const d=new Date(t), diff=Math.round((new Date(t).setHours(0,0,0,0)-dayStart(0))/864e5);
+  const pre = diff===0?'Hoy':diff===1?'Mañana':diff===-1?'Ayer':DIAS_L[d.getDay()][0].toUpperCase()+DIAS_L[d.getDay()].slice(1);
+  return pre+', '+d.getDate()+' '+MESES[d.getMonth()];
+}
+
+/* ---------- Género / etiqueta ---------- */
+function meta(desc){
+  if(!desc) return {genre:'', line:'', rest:[]};
+  const lines = desc.split('\n').map(s=>s.trim()).filter(Boolean);
+  let first = '';
+  if(lines.length && !lines[0].startsWith('·')) first = lines.shift();
+  return {genre:first.split('|')[0].trim(), line:first, rest:lines.map(l=>l.replace(/^·\s*/,''))};
+}
+function tagOf(desc){
+  const g = meta(desc).genre.toLowerCase();
+  if(!g) return '';
+  let c='', n=g.split(',')[0];
+  if(/cine|pel[ií]cula/.test(g)) {c='t-cine'; n='Cine';}
+  else if(/serie/.test(g)) {c='t-series'; n='Serie';}
+  else if(/deport|f[uú]tbol|baloncesto|tenis|motor|golf/.test(g)) {c='t-dep'; n='Deporte';}
+  else if(/informaci|noticia|informativo/.test(g)) {c='t-not'; n='Noticias';}
+  else if(/infantil|animaci/.test(g)) {c='t-inf'; n='Infantil';}
+  else if(/document/.test(g)) {c='t-doc'; n='Docu';}
+  else if(/entreten|concurso|magac|reality|humor|tertulia/.test(g)) {c='t-ent'; n='Entret.';}
+  return `<span class="tag ${c}">${esc(n)}</span>`;
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- Carga y parseo (en un Worker para no bloquear) ---------- */
+const workerSrc = `
+const ENT={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'"};
+const dec=s=>s.replace(/&(#x?[0-9a-f]+|amp|lt|gt|quot|apos);/gi,(m,e)=>e[0]==='#'?String.fromCodePoint(e[1]==='x'||e[1]==='X'?parseInt(e.slice(2),16):+e.slice(1)):ENT[e.toLowerCase()]);
+function t(s,o){const ms=Date.UTC(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8),+s.slice(8,10),+s.slice(10,12));
+  const sg=o[0]==='-'?-1:1; return ms - sg*((+o.slice(1,3))*60+(+o.slice(3,5)))*60000;}
+onmessage=async e=>{
+  try{
+    postMessage({msg:'Descargando programación…'});
+    const r=await fetch(e.data.url,{cache:'no-store'});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const x=await r.text();
+    postMessage({msg:'Preparando canales…'});
+    const chans=[], byId={};
+    const reC=/<channel id="([^"]*)">([\\s\\S]*?)<\\/channel>/g; let m;
+    while((m=reC.exec(x))){
+      const id=dec(m[1]); if(byId[id]) continue;
+      const dn=/<display-name[^>]*>([^<]*)/.exec(m[2]); const ic=/<icon src="([^"]*)"/.exec(m[2]);
+      const c={id,name:dn?dec(dn[1]):id,icon:ic?ic[1]:'',pos:chans.length+1,p:[]};
+      chans.push(c); byId[id]=c;
+    }
+    const from=Date.now()-36*3600e3;
+    const reP=/<programme start="(\\d{14}) ?([+-]\\d{4})?" stop="(\\d{14}) ?([+-]\\d{4})?" channel="([^"]*)">([\\s\\S]*?)<\\/programme>/g;
+    while((m=reP.exec(x))){
+      const stop=t(m[3],m[4]||'+0000'); if(stop<from) continue;
+      const c=byId[dec(m[5])]; if(!c) continue;
+      const ti=/<title[^>]*>([\\s\\S]*?)<\\/title>/.exec(m[6]); const de=/<desc[^>]*>([\\s\\S]*?)<\\/desc>/.exec(m[6]);
+      let d=de?dec(de[1]).trim():''; if(d.length>900) d=d.slice(0,900)+'…';
+      c.p.push([t(m[1],m[2]||'+0000'),stop,ti?dec(ti[1]).trim():'(sin título)',d]);
+    }
+    for(const c of chans) c.p.sort((a,b)=>a[0]-b[0]);
+    postMessage({done:{fetched:Date.now(),channels:chans.filter(c=>c.p.length)}});
+  }catch(err){ postMessage({error:String(err.message||err)}); }
+};`;
+function loadRemote(){
+  return new Promise((res,rej)=>{
+    const w = new Worker(URL.createObjectURL(new Blob([workerSrc],{type:'text/javascript'})));
+    w.onmessage = e => {
+      if(e.data.msg) setStatus(e.data.msg, true);
+      if(e.data.done){ w.terminate(); res(e.data.done); }
+      if(e.data.error){ w.terminate(); rej(new Error(e.data.error)); }
+    };
+    w.onerror = e => { w.terminate(); rej(new Error(e.message||'Error')); };
+    w.postMessage({url:EPG_URL});
+  });
+}
+
+/* IndexedDB: guardamos la guía para que abra al instante */
+function idb(){
+  return new Promise((res,rej)=>{
+    const r = indexedDB.open('tvguia',1);
+    r.onupgradeneeded = () => r.result.createObjectStore('k');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function dbGet(){ try{ const db=await idb(); return await new Promise(r=>{ const q=db.transaction('k').objectStore('k').get('guia'); q.onsuccess=()=>r(q.result||null); q.onerror=()=>r(null); }); }catch(e){ return null; } }
+async function dbPut(v){ try{ const db=await idb(); db.transaction('k','readwrite').objectStore('k').put(v,'guia'); }catch(e){} }
+
+let loading = false;
+function setStatus(txt, spin){
+  $('#status').textContent = txt || '';
+  if(spin && !DATA) $('#list').innerHTML = `<div class="empty"><div class="spinner"></div>${esc(txt)}<div class="hint">La primera vez tarda unos segundos.</div></div>`;
+}
+async function refresh(force){
+  if(loading) return; loading = true;
+  try{
+    const d = await loadRemote();
+    DATA = d; dbPut(d); render(); updStamp();
+  }catch(e){
+    if(!DATA) $('#list').innerHTML = `<div class="empty">No se ha podido cargar la programación.<br><small>${esc(e.message)}</small><br><button class="big-btn" onclick="refresh(true)">Reintentar</button></div>`;
+    else setStatus('Sin conexión: mostrando la última guía guardada');
+  }
+  loading = false;
+}
+function updStamp(){
+  if(!DATA) return;
+  const mins = Math.round((Date.now()-DATA.fetched)/60000);
+  const ago = mins<1?'ahora mismo':mins<60?`hace ${mins} min`:`hace ${Math.round(mins/60)} h`;
+  setStatus(`${dayLong(Date.now())} · ${hhmm(Date.now())} · guía actualizada ${ago}`);
+}
+
+/* ---------- Render ---------- */
+function logoHTML(c){
+  const ini = esc(c.name.slice(0,10));
+  return c.icon ? `<img loading="lazy" src="${esc(c.icon)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${ini.replace(/'/g,'')}'}))">` : `<span>${ini}</span>`;
+}
+function channelsOf(g){
+  if(!DATA) return [];
+  let l = DATA.channels.filter(c => inGroup(c,g));
+  if(g==='fav') l.sort((a,b)=>favs.indexOf(a.id)-favs.indexOf(b.id));
+  return l;
+}
+function findIdx(p, t){ // índice del programa en emisión en t
+  let lo=0, hi=p.length-1;
+  while(lo<=hi){ const mid=(lo+hi)>>1; if(p[mid][1]<=t) lo=mid+1; else if(p[mid][0]>t) hi=mid-1; else return mid; }
+  return -1;
+}
+function renderGroups(){
+  $('#groups').innerHTML = GROUPS.map(g=>`<button class="chip ${g.id===group?'on':''}" data-g="${g.id}">${g.name}</button>`).join('');
+}
+function renderNightDays(){
+  $('#nightDays').innerHTML = [0,1,2,3,4,5,6].map(i=>`<button class="chip ${i===nightDay?'on':''}" data-d="${i}">${dayLabel(i)}</button>`).join('');
+}
+function render(){
+  renderGroups(); renderNightDays();
+  $('#nightDays').style.display = view==='night' ? 'flex' : 'none';
+  if(!DATA) return;
+  const list = channelsOf(group);
+  if(!list.length){
+    $('#list').innerHTML = group==='fav'
+      ? `<div class="empty">No tienes canales favoritos.<br>Entra en un canal y pulsa ☆ para añadirlo.</div>`
+      : `<div class="empty">No hay canales en este grupo.</div>`;
+    return;
+  }
+  const now = Date.now(); const out = [];
+  if(view==='now'){
+    for(const c of list){
+      const i = findIdx(c.p, now);
+      const cur = i>=0 ? c.p[i] : null;
+      const nx = i>=0 ? c.p[i+1] : c.p.find(x=>x[0]>now);
+      const pct = cur ? Math.min(100, Math.max(0,(now-cur[0])/(cur[1]-cur[0])*100)) : 0;
+      out.push(`<div class="row" data-c="${esc(c.id)}">
+        <div class="logo">${logoHTML(c)}</div>
+        <div class="info">
+          <div class="cname">${esc(c.name)} ${cur?tagOf(cur[3]):''}</div>
+          <div class="title">${cur?esc(cur[2]):'<span style="color:var(--sub);font-weight:500">Sin información ahora</span>'}</div>
+          ${cur?`<div class="prog"><i style="width:${pct.toFixed(1)}%"></i></div>
+          <div class="times"><span>${hhmm(cur[0])}</span><span>quedan ${Math.max(1,Math.round((cur[1]-now)/60000))} min</span><span>${hhmm(cur[1])}</span></div>`:''}
+          ${nx?`<div class="next">Después: <b>${hhmm(nx[0])}</b> ${esc(nx[2])}</div>`:''}
+        </div></div>`);
+    }
+  } else {
+    const d0 = dayStart(nightDay);
+    const a = d0 + 21.5*3600e3, b = d0 + 24.5*3600e3; // de 21:30 a 00:30
+    for(const c of list){
+      const items = c.p.filter(x => x[1]>a+10*60e3 && x[0]<b && (x[1]-x[0])>=10*60e3).slice(0,4);
+      out.push(`<div class="row" data-c="${esc(c.id)}">
+        <div class="logo">${logoHTML(c)}</div>
+        <div class="info"><div class="cname">${esc(c.name)}</div>
+        <div class="night">${items.length ? items.map(x=>`<div class="nl"><span class="h">${hhmm(x[0])}</span><span class="tt">${esc(x[2])}</span></div>`).join('')
+          : '<div class="nl" style="color:var(--sub)">Sin información</div>'}</div></div></div>`);
+    }
+  }
+  $('#list').innerHTML = out.join('');
+}
+
+/* ---------- Pantalla de canal ---------- */
+let chCur = null, chDay = 0;
+function openChannel(id, day){
+  chCur = DATA.channels.find(c=>c.id===id); if(!chCur) return;
+  chDay = day ?? 0;
+  $('#chLogo').innerHTML = logoHTML(chCur);
+  $('#chName').textContent = chCur.name;
+  updStar();
+  $('#chSheet').classList.add('open');
+  history.pushState({s:'ch'},'');
+  renderChannel(true);
+}
+function updStar(){ const on = favs.includes(chCur.id); $('#chStar').textContent = on?'★':'☆'; $('#chStar').style.color = on?'#f5b301':''; }
+function renderChannel(scroll){
+  const days = [];
+  for(let i=-1;i<=7;i++){ const s=dayStart(i); if(chCur.p.some(x=>x[1]>s && x[0]<s+864e5)) days.push(i); }
+  if(!days.includes(chDay)) chDay = days.includes(0)?0:(days[0]??0);
+  $('#chDays').innerHTML = days.map(i=>`<button class="chip ${i===chDay?'on':''}" data-cd="${i}">${i===-1?'Ayer':dayLabel(i)}</button>`).join('');
+  const s = dayStart(chDay), e = s+864e5, now = Date.now();
+  const items = chCur.p.map((x,i)=>[x,i]).filter(([x])=>x[0]<e && x[1]>s && !(x[0]<s && chDay!==-1 && x[1]-s<5*60e3));
+  $('#chList').innerHTML = items.length ? items.map(([x,i])=>{
+    const cls = x[1]<=now?'past':(x[0]<=now?'now':'');
+    const m = meta(x[3]);
+    return `<div class="pl ${cls}" data-p="${i}"><div class="h">${hhmm(x[0])}</div><div><div class="tt">${esc(x[2])}</div>
+      <div class="meta">${tagOf(x[3])} ${esc(m.line.split('|').slice(1).join('·').trim())}${cls==='now'?' · <b style="color:var(--acc)">EN EMISIÓN</b>':''}</div></div></div>`;
+  }).join('') : '<div class="empty">No hay programación para este día.</div>';
+  if(scroll){
+    const n = $('#chList .now'); const body = $('#chList');
+    body.scrollTop = 0;
+    if(n) body.scrollTop = Math.max(0, n.offsetTop - body.offsetTop - 70);
+  }
+}
+
+/* ---------- Detalle ---------- */
+function openDetail(c, x){
+  const m = meta(x[3]); const now = Date.now();
+  const st = x[1]<=now?'Ya emitido':x[0]<=now?`En emisión · quedan ${Math.round((x[1]-now)/60000)} min`:'';
+  const syn = m.rest.filter(l=>!/^(País|Dirección|Reparto|Producción|Productora|Guion|Presenta|Música|Fotografía):/.test(l));
+  const extra = m.rest.filter(l=>/^(País|Dirección|Reparto|Presenta):/.test(l));
+  $('#detBox').innerHTML = `<div class="grab"></div>
+    <div class="cname" style="margin-bottom:6px">${esc(c.name)} ${tagOf(x[3])}</div>
+    <h3>${esc(x[2])}</h3>
+    <div class="when">${dayLong(x[0])} · ${hhmm(x[0])} – ${hhmm(x[1])} (${Math.round((x[1]-x[0])/60000)} min)${st?' · <b>'+st+'</b>':''}</div>
+    ${m.line?`<div class="when" style="margin-top:-6px">${esc(m.line.replace(/\|/g,'·').replace(/,(?=\S)/g,', '))}</div>`:''}
+    ${syn.map(l=>`<p>${esc(l)}</p>`).join('') || (m.rest.length?'':'<p style="color:var(--sub)">Sin descripción.</p>')}
+    <div class="lines">${extra.map(l=>`<div>${esc(l)}</div>`).join('')}</div>`;
+  $('#det').classList.add('open');
+  history.pushState({s:'det'},'');
+}
+
+/* ---------- Búsqueda ---------- */
+let srGroup = 'all', srTimer = null;
+function renderSearchGroups(){
+  $('#srGroups').innerHTML = GROUPS.map(g=>`<button class="chip ${g.id===srGroup?'on':''}" data-sg="${g.id}">${g.name}</button>`).join('');
+}
+function norm(s){ return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''); }
+function doSearch(){
+  const q = norm($('#q').value.trim());
+  if(q.length<2){ $('#srList').innerHTML = '<div class="hint">Escribe al menos 2 letras. Busca en todos los canales los próximos 7 días.</div>'; return; }
+  const now = Date.now(), res = [];
+  for(const c of channelsOf(srGroup)){
+    c.p.forEach((x,i)=>{ if(x[1]>now && norm(x[2]).includes(q)) res.push([x[0],c,i]); });
+  }
+  res.sort((a,b)=>a[0]-b[0]);
+  const lim = res.slice(0,150); let lastDay='', html='';
+  for(const [t,c,i] of lim){
+    const dl = dayLong(t); if(dl!==lastDay){ html += `<div class="res-day">${dl}</div>`; lastDay=dl; }
+    const x = c.p[i]; const live = x[0]<=now;
+    html += `<div class="pl ${live?'now':''}" data-sc="${esc(c.id)}" data-p="${i}"><div class="h">${hhmm(x[0])}</div><div>
+      <div class="tt">${esc(x[2])}</div><div class="meta">${esc(c.name)} ${tagOf(x[3])}${live?' · <b style="color:var(--acc)">EN EMISIÓN</b>':''}</div></div></div>`;
+  }
+  $('#srList').innerHTML = html || '<div class="empty">No se ha encontrado nada.</div>';
+  if(res.length>150) $('#srList').insertAdjacentHTML('beforeend','<div class="hint">Se muestran los 150 primeros resultados.</div>');
+}
+
+/* ---------- Eventos ---------- */
+document.querySelector('.tabs').onclick = e => {
+  const b = e.target.closest('button'); if(!b) return;
+  view = b.dataset.v; document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  render(); window.scrollTo(0,0);
+};
+$('#groups').onclick = e => { const b=e.target.closest('[data-g]'); if(!b) return; group=b.dataset.g; try{localStorage.setItem('tv_group',group);}catch(_){} render(); window.scrollTo(0,0); };
+$('#nightDays').onclick = e => { const b=e.target.closest('[data-d]'); if(!b) return; nightDay=+b.dataset.d; render(); window.scrollTo(0,0); };
+$('#list').onclick = e => { const r=e.target.closest('[data-c]'); if(r) openChannel(r.dataset.c, view==='night'?nightDay:0); };
+$('#chDays').onclick = e => { const b=e.target.closest('[data-cd]'); if(!b) return; chDay=+b.dataset.cd; renderChannel(true); };
+$('#chList').onclick = e => { const r=e.target.closest('[data-p]'); if(r) openDetail(chCur, chCur.p[+r.dataset.p]); };
+$('#chStar').onclick = () => {
+  const i = favs.indexOf(chCur.id);
+  if(i>=0) favs.splice(i,1); else favs.push(chCur.id);
+  saveFavs(); updStar(); render();
+};
+$('#btnReload').onclick = () => refresh(true);
+$('#btnSearch').onclick = () => {
+  if(!DATA) return;
+  $('#srSheet').classList.add('open'); history.pushState({s:'sr'},'');
+  renderSearchGroups(); doSearch(); setTimeout(()=>$('#q').focus(),50);
+};
+$('#q').oninput = () => { clearTimeout(srTimer); srTimer = setTimeout(doSearch, 250); };
+$('#srGroups').onclick = e => { const b=e.target.closest('[data-sg]'); if(!b) return; srGroup=b.dataset.sg; renderSearchGroups(); doSearch(); };
+$('#srList').onclick = e => { const r=e.target.closest('[data-sc]'); if(!r) return; const c=DATA.channels.find(c=>c.id===r.dataset.sc); openDetail(c, c.p[+r.dataset.p]); };
+$('#det').onclick = e => { if(e.target.id==='det') history.back(); };
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => history.back());
+// Botón "atrás" del móvil cierra la pantalla abierta
+window.addEventListener('popstate', () => {
+  if($('#det').classList.contains('open')) { $('#det').classList.remove('open'); return; }
+  if($('#srSheet').classList.contains('open')) { $('#srSheet').classList.remove('open'); return; }
+  if($('#chSheet').classList.contains('open')) { $('#chSheet').classList.remove('open'); return; }
+});
+
+// Actualiza las barras cada minuto
+setInterval(() => {
+  if(!DATA) return;
+  updStamp();
+  if(!$('#chSheet').classList.contains('open') && !$('#srSheet').classList.contains('open')) render();
+  else if($('#chSheet').classList.contains('open')) renderChannel(false);
+  if(Date.now()-DATA.fetched > MAX_AGE) refresh();
+}, 60000);
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState==='visible' && DATA){ render(); updStamp(); if(Date.now()-DATA.fetched > MAX_AGE) refresh(); }
+});
+
+/* ---------- Arranque ---------- */
+(async () => {
+  renderGroups();
+  const cached = await dbGet();
+  if(cached && cached.channels){ DATA = cached; render(); updStamp(); }
+  if(!DATA || Date.now()-DATA.fetched > MAX_AGE){ setStatus(DATA?'Actualizando…':'Descargando programación…', true); refresh(); }
+})();
+</script>
+</body>
+</html>
