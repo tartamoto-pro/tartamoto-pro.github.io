@@ -43,6 +43,7 @@ main{padding:4px 10px calc(30px + env(safe-area-inset-bottom))}
 .logo{flex:none;width:54px;height:40px;border-radius:9px;background:#fff;display:flex;align-items:center;
   justify-content:center;overflow:hidden;border:1px solid var(--line)}
 .logo img{max-width:48px;max-height:34px}
+.logo:has(img.dark){background:#2b2f38;border-color:#2b2f38}
 .logo span{font-size:11px;font-weight:700;color:#333;text-align:center;padding:2px;line-height:1.1}
 .info{flex:1;min-width:0}
 .cname{font-size:12px;color:var(--sub);font-weight:600;display:flex;gap:6px;align-items:center}
@@ -314,9 +315,27 @@ function updStamp(){
 }
 
 /* ---------- Render ---------- */
+// Logos blancos (La 1, La 2…) no se ven sobre fondo blanco: se detectan y se ponen sobre fondo oscuro
+const LOGO_DARK = (()=>{ try{ return JSON.parse(localStorage.getItem('tv_logodark'))||{}; }catch(e){ return {}; } })();
+function chkLogo(img){
+  const src = img.getAttribute('src');
+  if(src in LOGO_DARK) return;
+  try{
+    const cv = document.createElement('canvas'); cv.width = 40; cv.height = 24;
+    const cx = cv.getContext('2d'); cx.drawImage(img,0,0,40,24);
+    const d = cx.getImageData(0,0,40,24).data; let sum=0, n=0;
+    for(let k=0;k<d.length;k+=4){ if(d[k+3]>120){ sum += (0.299*d[k]+0.587*d[k+1]+0.114*d[k+2])/255; n++; } }
+    const dark = n>20 && sum/n > 0.82;
+    LOGO_DARK[src] = dark;
+    try{ localStorage.setItem('tv_logodark', JSON.stringify(LOGO_DARK)); }catch(e){}
+    if(dark) document.querySelectorAll('img[src="'+CSS.escape(src)+'"]').forEach(i=>i.classList.add('dark'));
+  }catch(e){}
+}
 function logoHTML(c){
   const ini = esc(c.name.slice(0,10));
-  return c.icon ? `<img loading="lazy" src="${esc(c.icon)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${ini.replace(/'/g,'')}'}))">` : `<span>${ini}</span>`;
+  if(!c.icon) return `<span>${ini}</span>`;
+  const gh = /^https:\/\/raw\.githubusercontent\.com\//.test(c.icon);
+  return `<img loading="lazy" src="${esc(c.icon)}" alt="" class="${LOGO_DARK[c.icon]?'dark':''}" ${gh?'crossorigin="anonymous" onload="chkLogo(this)"':''} onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'${ini.replace(/'/g,'')}'}))">`;
 }
 function channelsOf(g){
   if(!DATA) return [];
