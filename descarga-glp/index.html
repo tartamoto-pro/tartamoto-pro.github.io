@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kilos por depósito GLP</title>
+<meta name="claude:search" content="Calculadora de descarga de GLP en español. Se ponen los litros del contador, la densidad y el porcentaje inicial y final de cada depósito, y reparte los kilos entre ellos. Depósitos de 2450, 4000, 4880 litros u otra medida, con la imagen de Butanhogar en azul marino y naranja. Calculadora de propano para el móvil.">
+<meta name="theme-color" content="#33466b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Descarga GLP">
+<link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f8,#0f141b);--ink:light-dark(#14202e,#e7edf4);--card:light-dark(#fff,#18202b);--old:light-dark(#d3dae3,#3a4757);--new:light-dark(#ffbd59,#a85a14);--line:light-dark(#8593a5,#5d6f86);--brand:light-dark(#33466b,#9db4dc);--onb:light-dark(#fff,#0f141b);--bad:light-dark(#b3261e,#ff9b94)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+main{max-width:1000px;margin:auto;padding:18px 16px 40px}
+h2{font-size:21px;margin:0}
+label{display:block;font-size:15px}
+input{display:block;width:100%;height:50px;margin-top:3px;padding:0 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:700 22px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{min-height:46px;padding:0 14px;border:1.5px solid var(--brand);border-radius:8px;background:transparent;color:var(--brand);font:600 16px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer}
+button[aria-pressed=true],.main{background:var(--brand);color:var(--onb)}
+:focus-visible{outline:3px solid #e8701a;outline-offset:2px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:#fff;color:#0b2d43;position:relative;overflow:hidden;padding:16px 16px 12px;border-bottom:3px solid #ffbd59;text-align:center}
+header i{position:absolute;left:-70px;top:-95px;width:190px;height:190px;border-radius:50%;background:#ffbd59}
+header img{position:relative;display:block;height:44px;width:auto;max-width:60vw;margin:auto;object-fit:contain}
+h1{position:relative;margin:6px 0 0;font-size:18px;line-height:1.2}
+</style>
+<header><i aria-hidden="true"></i><img src="logo-butanhogar.png" alt="butanhogar" width="574" height="114"><h1>Descarga GLP</h1></header>
+<main>
+<div class="two">
+<label for="lit">Litros suministrados<input id="lit" inputmode="decimal" autocomplete="off"></label>
+<label for="den">Densidad<input id="den" placeholder="0,510" inputmode="decimal" autocomplete="off"></label>
+</div>
+<style>
+#tot{margin:14px 0 18px;font-size:19px}#tot b{font-size:30px;font-weight:700}
+#msg{display:block;font-size:16px}
+#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px}
+section{background:var(--card);border:1px solid light-dark(#d9dfe7,#2b3644);border-radius:14px;padding:14px}
+.top{display:flex;justify-content:space-between;align-items:center;min-height:46px}
+.tank{position:relative;height:118px;margin:8px 0 22px;border:3px solid var(--brand);border-radius:59px;overflow:hidden;background:var(--bg2,transparent)}
+.tank i{position:absolute;inset:auto 0 0;height:0;transition:height .2s}.tank .n{background:var(--new)}.tank .o{background:var(--old)}
+.tank p{position:absolute;inset:0;margin:0;display:grid;place-content:center;text-align:center;line-height:1.1}
+.tank strong{font-size:40px;font-weight:700}
+.sizes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}.sizes button{padding:0}
+.cap{margin-bottom:12px}.err{color:var(--bad);font-weight:600;margin:10px 0 0}.err:empty{display:none}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.acts button{flex:1 1 150px}
+#how{margin:20px 0 0;max-width:65ch;font-size:16px}
+</style>
+<div id="tot" aria-live="polite"><span id="sum"></span><span id="msg"></span></div>
+<div id="list"></div>
+<div class="acts"><button id="add">Añadir depósito</button><button id="copy" class="main">Copiar resultado</button><button id="new">Nueva descarga</button></div>
+<p id="how">Los kilos del contador se reparten según los litros que ha subido cada depósito: capacidad × (% final − % inicial). Es una estimación, porque el contador solo mide el total. Si dejas los litros vacíos, calcula solo con los porcentajes.</p>
+</main>
+<script>{
+const $=i=>document.getElementById(i),KEY='butanhogar-glp-v1',SIZES=['2450','4000','4880'];
+const nf=n=>Math.round(n).toLocaleString('es-ES',{useGrouping:'always'});
+const num=s=>{s=String(s).trim().replace(',','.');return /^\d*\.?\d+$|^\d+\.$/.test(s)?+s:NaN};
+const litros=s=>{s=String(s).trim();return num(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)?s.replace(/\./g,''):s)};
+let S={lit:'',den:'',t:[{c:'',a:'',b:''}]},text='';
+function calc(s){
+  let d=num(s.den);if(d>=400&&d<=700)d/=1000;
+  const okD=d>=.4&&d<=.7,hasL=String(s.lit).trim()!=='',L=litros(s.lit);
+  const t=s.t.map(x=>{const c=litros(x.c),a=num(x.a),b=num(x.b);let e='',w='';
+    if(!x.c&&!x.a&&!x.b)e=' ';else if(!(c>0))e=x.o?'Pon la capacidad.':'Elige la capacidad.';else if(isNaN(a)||isNaN(b))e='Faltan los porcentajes.';
+    else if(a>100||b>100)e='El porcentaje no puede pasar de 100.';else if(b<a)e='El % final es menor que el inicial.';
+    else if(b>85)w='Pasa del 85 %, el llenado máximo.';
+    return{a,b,e,w,v:e?0:c*(b-a)/100}});
+  const V=t.reduce((n,x)=>n+x.v,0);let err='';const vacio=!hasL&&!String(s.den).trim()&&t.every(x=>x.e===' ');
+  if(vacio)err='Pon los datos del ticket y de cada depósito.';else if(!String(s.den).trim())err='Pon la densidad del ticket.';else if(!okD)err='Revisa la densidad (por ejemplo 0,510).';else if(hasL&&!(L>0))err='Revisa los litros suministrados.';
+  else if(t.some(x=>x.e))err='Completa los datos de todos los depósitos.';else if(!V)err='Ningún depósito ha subido.';
+  const r={t,V,L,hasL,err,d};if(err)return r;
+  const T=hasL?L:V;r.kg=Math.round(T*d+1e-9);r.lt=Math.round(T);
+  const split=(tot,k)=>{const q=t.map(x=>tot*x.v/V),f=q.map(Math.floor);let left=tot-f.reduce((a,b)=>a+b,0);
+    q.map((x,i)=>[x-f[i],i]).sort((a,b)=>b[0]-a[0]).slice(0,left).forEach(x=>f[x[1]]++);t.forEach((x,i)=>x[k]=f[i])};
+  split(r.kg,'kg');split(r.lt,'lt');r.diff=hasL?(L-V)/V*100:0;return r}
+function upd(){
+  const r=calc(S);
+  $('sum').innerHTML=r.err?'':`Total <b>${nf(r.kg)} kg</b>`;
+  $('msg').textContent=r.err||(!r.hasL?'Calculado solo con los porcentajes, sin contador.':
+    `Por porcentajes salen ${nf(r.V)} L; el contador marca ${nf(r.L)} L (${Math.abs(r.diff).toFixed(1).replace('.',',')} % de diferencia).`+(Math.abs(r.diff)>10?' Es mucha: revisa capacidades y porcentajes.':''));
+  r.t.forEach((x,i)=>{const h=v=>Math.min(100,v||0)+'%';
+    $('o'+i).style.height=h(x.a);$('n'+i).style.height=h(x.b);
+    $('k'+i).textContent=r.err?'–':nf(x.kg)+' kg';$('l'+i).textContent=r.err?'':nf(x.lt)+' litros';$('e'+i).textContent=(x.e||x.w).trim()});
+  text=r.err?'':r.t.map((x,i)=>`Depósito ${i+1} (${S.t[i].c} L, ${S.t[i].a} % a ${S.t[i].b} %): ${nf(x.kg)} kg`).join('\n')+`\nTotal: ${nf(r.kg)} kg`;
+  $('copy').disabled=!text;$('copy').style.opacity=text?1:.5;
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  window.claude?.hot?.snapshot?.(()=>S)}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+function draw(){
+  $('lit').value=S.lit;$('den').value=S.den;
+  $('list').innerHTML=S.t.map((x,i)=>{const o=!!x.o||x.c!==''&&!SIZES.includes(x.c);return `<section>
+<div class="top"><h2>Depósito ${i+1}</h2>${S.t.length>1?`<button data-del="${i}" aria-label="Quitar depósito ${i+1}">Quitar</button>`:''}</div>
+<div class="tank"><i class="n" id="n${i}"></i><i class="o" id="o${i}"></i><p><strong id="k${i}"></strong><span id="l${i}"></span></p></div>
+<div class="sizes" role="group" aria-label="Capacidad en litros">${SIZES.map(z=>`<button data-i="${i}" data-c="${z}" aria-pressed="${!o&&x.c===z}">${z}</button>`).join('')}<button data-i="${i}" data-c="" aria-pressed="${o}">Otro</button></div>
+<label class="cap" for="c${i}" ${o?'':'hidden'}>Capacidad (litros)<input id="c${i}" data-i="${i}" data-k="c" inputmode="decimal" autocomplete="off" value="${esc(x.c)}"></label>
+<div class="two"><label for="a${i}">% inicial<input id="a${i}" data-i="${i}" data-k="a" inputmode="decimal" autocomplete="off" value="${esc(x.a)}"></label>
+<label for="b${i}">% final<input id="b${i}" data-i="${i}" data-k="b" inputmode="decimal" autocomplete="off" value="${esc(x.b)}"></label></div>
+<p class="err" id="e${i}"></p></section>`}).join('');upd()}
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.k)S.t[t.dataset.i][t.dataset.k]=t.value;else S[t.id]=t.value;upd()});
+$('list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.del)S.t.splice(+b.dataset.del,1);
+  else{const x=S.t[b.dataset.i];x.o=!b.dataset.c;x.c=b.dataset.c}
+  draw();if(b.dataset.c==='')$('c'+b.dataset.i).focus()});
+$('add').onclick=()=>{S.t.push({c:S.t[S.t.length-1].c,o:S.t[S.t.length-1].o,a:'',b:''});draw()};
+$('new').onclick=()=>{S.lit='';S.t.forEach(x=>{x.a='';x.b=''});draw();$('lit').focus()};
+$('copy').onclick=async()=>{const b=$('copy');try{await navigator.clipboard.writeText(text);b.textContent='Copiado'}catch(e){b.textContent='No se pudo copiar'}setTimeout(()=>b.textContent='Copiar resultado',1800)};
+const ok=s=>s&&Array.isArray(s.t)&&s.t.length;
+const start=d=>{let s=d;if(!ok(s))try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(ok(s))S=s;draw()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}</script></body></html>
